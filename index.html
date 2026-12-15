@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Büdcəm</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#008f55"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="claude:search" content="Şəxsi büdcə tətbiqi: daxilolmalar, xərclər, yığım və borcların uçotu. Əməliyyatlar kateqoriya və tarixlə yazılır, borc ödənişləri borc qalığından avtomatik çıxılır. Kredit üçün aylıq ödəniş günü, birdəfəlik borc üçün son qaytarılma günü xatırladılır. İstifadəçi adı və parolla giriş, məlumatlar şifrəli saxlanır. Bu cihazda PIN ilə sürətli giriş mümkündür. Yaşıl zolaqda bugünkü qalıq, altında tarixə görə əməliyyatlar, borclar və aylıq hesabat. Xərc izləyici, kassa dəftəri, pul uçotu.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--mut:light-dark(#596068,#9db3a6);--g:#008f55;--gd:light-dark(#007a48,#45d494);--mist:light-dark(#eafaf2,#10251a);--line:light-dark(#e2e8e4,#1f382b);--red:light-dark(#c3302a,#ff8075);--card:light-dark(#fff,#0c1b13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+h1,h2,.num{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:500;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.auth{position:fixed;inset:0;z-index:30;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.auth[hidden]{display:none}
+.abox{width:100%;max-width:400px}
+.abox h1{font-size:44px;line-height:1.05;margin:0 0 6px}
+.abox>p{margin:0 0 18px;opacity:.95}
+.aseg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(0,0,0,.2);padding:4px;border-radius:12px}
+.aseg button{border:0;background:none;color:#fff}
+.aseg button[aria-pressed=true]{background:#fff;color:#0b0b10;font-weight:600}
+.abox label{color:#fff}
+.abox input{background:#fff;color:#0b0b10;border-color:transparent}
+.abox .pri{background:#0b0b10;color:#fff;width:100%;margin-top:18px;min-height:52px}
+.abox .pri:disabled{opacity:.6}
+.aerr{min-height:22px;margin-top:10px;font-weight:600}
+.awarn{font-size:13px;opacity:.95;margin-top:8px}
+.alink{background:none;border:0;color:#fff;text-decoration:underline;padding:0;margin-top:6px}
+</style>
+<div class="auth" id="auth"><form class="abox" id="aform" autocomplete="on">
+<h1>Büdcəm</h1><p>Davam etmək üçün daxil olun.</p>
+<div class="aseg"><button type="button" data-a="in" aria-pressed="true">Daxil ol</button><button type="button" data-a="up" aria-pressed="false">Hesab yarat</button></div>
+<label for="au">İstifadəçi adı</label><input id="au" autocomplete="username" autocapitalize="none" spellcheck="false">
+<label for="ap">Parol</label><input id="ap" type="password" autocomplete="current-password">
+<div id="ap2w" hidden><label for="ap2">Parolu təkrar yazın</label><input id="ap2" type="password" autocomplete="new-password"><div class="awarn">Ən azı 6 simvol. Məlumatlar bu parolla şifrələnir. Parolu bərpa etmək yolu yoxdur: unutsanız, məlumatlar açılmayacaq.</div></div>
+<button class="pri" id="abtn" type="submit" disabled>Daxil ol</button>
+<div class="aerr" id="aerr" role="alert"></div><div class="awarn" id="ast">Yüklənir…</div>
+<button type="button" class="alink" id="rsb">Ehtiyat nüsxədən bərpa et</button><input type="file" id="rsf" accept=".json,application/json" hidden>
+</form>
+<form class="abox" id="pform" hidden>
+<h1>Büdcəm</h1><p id="phi"></p>
+<button type="button" class="pri" id="biob" hidden style="margin:0 0 6px">Barmaq izi ilə daxil ol</button>
+<div id="pinw">
+<label for="pin">PIN kod</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" style="font-size:28px;letter-spacing:.3em">
+<button class="pri" id="pinb" type="submit">Daxil ol</button></div>
+<div class="aerr" id="pinerr" role="alert"></div>
+<button type="button" class="alink" id="pinpw">İstifadəçi adı və parolla daxil ol</button>
+</form></div>
+
+<style>
+.hero{background:var(--g);color:#fff;padding:18px 0 22px}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hero h1{margin:0;font-size:22px}
+#mode{font-size:13px;opacity:.92;margin-top:10px}
+.ur{display:flex;align-items:center;gap:6px;font-size:14px}.ur button{background:rgba(0,0,0,.18);border:0;color:#fff;min-height:40px;padding:0 12px}
+.hero .lab{font-size:15px;margin-top:16px;opacity:.95}
+.hero .big{font-size:clamp(40px,11vw,60px);line-height:1.05;margin:4px 0 18px;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;border-radius:14px;overflow:hidden}
+.stats div{background:#007445;padding:10px 12px}
+.stats small{display:block;font-size:13px;opacity:.92}
+.stats b{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:17px;overflow-wrap:anywhere}
+</style>
+<header class="hero"><div class="wrap">
+<div class="top"><h1>Büdcəm</h1><div class="ur"><span id="who"></span><button id="setb">Ayarlar</button><button id="lo">Çıxış</button></div></div>
+<div class="lab">Bugünkü qalıq · <span id="today"></span></div>
+<div class="big num" id="bal">—</div>
+<div class="stats"><div><small>Yığım</small><b id="sv">—</b></div><div><small>Borclarım</small><b id="ow">—</b></div><div><small>Mənə olan borclar</small><b id="od">—</b></div></div>
+<div id="mode">Yüklənir…</div>
+</div></header>
+
+<style>
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+.acts button{font-weight:600;min-height:52px}
+.acts .in{background:var(--mist);border-color:transparent;color:var(--gd)}
+.acts .out{background:var(--ink);color:var(--bg);border-color:transparent}
+@media(min-width:560px){.acts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.tabs button{flex:1;border:0;border-radius:0;background:none;border-bottom:3px solid transparent;font-weight:600;color:var(--mut);padding:0 4px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--g)}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}
+.mnav b{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:20px}
+.mnav button{width:44px;padding:0;font-size:20px}
+.sum{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mut);margin-bottom:8px}
+.sum b{color:var(--ink);font-weight:600}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
+.chips button{flex:none;border-radius:999px;font-size:14px;min-height:38px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{color:var(--mut);padding:28px 0;text-align:center}
+</style>
+<style>
+.rem{margin-top:16px;display:grid;gap:8px}.rem:empty{display:none}
+.rm{display:flex;gap:12px;align-items:center;width:100%;text-align:start;border-radius:14px;padding:10px 14px;background:light-dark(#fff6e0,#2a2210);border:1px solid light-dark(#efd38a,#5a4718)}
+.rm.late{background:light-dark(#fdecea,#2a1513);border-color:light-dark(#f0b6b1,#5a2622)}
+.rm span{flex:1}.rm b{display:block;font-weight:600}.rm small{color:var(--mut);font-size:13px}
+.rm .num{flex:none;white-space:nowrap;font-size:18px}
+.due{font-size:14px;margin-top:6px}.due.late{color:var(--red);font-weight:600}
+</style>
+<main class="wrap">
+<div class="rem" id="rem" aria-label="Xatırlatmalar"></div>
+<div class="acts"><button class="in" data-new="inc">+ Daxilolma</button><button class="out" data-new="exp">− Xərc</button><button data-new="save">Yığım</button><button data-new="debt">+ Borc yaz</button></div>
+<nav class="tabs" role="tablist"><button role="tab" data-tab="tx" aria-selected="true">Əməliyyatlar</button><button role="tab" data-tab="debts" aria-selected="false">Borclar</button><button role="tab" data-tab="rep" aria-selected="false">Hesabat</button></nav>
+<div class="mnav" id="mnav"><button id="mprev" aria-label="Əvvəlki ay">‹</button><b id="mlab"></b><button id="mnext" aria-label="Növbəti ay">›</button></div>
+
+<style>
+.day{margin:18px 0 2px;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.day b{color:var(--ink);font-weight:600}
+.it{display:flex;gap:12px;align-items:center;padding:10px 0;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:start}
+.ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;font-weight:600;font-size:18px}
+.ic.inc{background:var(--mist);color:var(--gd)}.ic.exp{background:light-dark(#fdecea,#2a1513);color:var(--red)}.ic.sv{background:light-dark(#eef0f3,#1a2620);color:var(--mut)}
+.it .t{flex:1}.it .t small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.it .a{font-family:'Space Grotesk',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pos{color:var(--gd)}.neg{color:var(--red)}
+</style>
+<section id="p-tx"><div class="sum" id="msum"></div><div class="chips" id="flt"></div><div id="txl"></div></section>
+
+<style>
+.dg h2{font-size:20px;margin:18px 0 8px;display:flex;justify-content:space-between;gap:10px}
+.dc{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;background:var(--card)}
+.dc.closed{opacity:.6}
+.dh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.dh span{font-size:22px}
+.bar{height:8px;background:var(--mist);border-radius:8px;margin:8px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+.dc>small{color:var(--mut);font-size:13px;display:block}
+.dc .row{margin-top:10px}
+.hist{margin-top:8px;font-size:13px;color:var(--mut)}
+.hist div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+details summary{cursor:pointer;color:var(--mut);padding:10px 0;min-height:44px}
+</style>
+<section id="p-debts" hidden></section>
+
+<style>
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 18px}
+.tot div{background:var(--mist);border-radius:14px;padding:12px}
+.tot small{display:block;font-size:13px;color:var(--mut)}.tot b{font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:18px;overflow-wrap:anywhere}
+.cb{margin:10px 0}.cb .l{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.cb .bar{margin:5px 0 0}.cb .bar i{background:var(--red)}
+</style>
+<section id="p-rep" hidden></section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.ov[hidden]{display:none}
+.sh{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sh h2{margin:0 0 12px;font-size:22px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--mist);padding:4px;border-radius:12px}
+.seg button{border:0;background:none;font-size:14px;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:600}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+input,select,textarea{width:100%;min-height:46px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.amt{font-size:28px;font-family:'Space Grotesk',sans-serif}
+.ck{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px}.ck input{width:22px;min-height:22px;margin-top:2px;flex:none}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row button{flex:1}
+.sh .row{margin-top:10px}
+.pri{background:var(--g);color:#fff;border-color:transparent;font-weight:600}
+.dng{color:var(--red)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;gap:10px;align-items:center;z-index:20;max-width:calc(100% - 32px)}
+.toast[hidden]{display:none}.toast button{background:none;border:0;color:var(--bg);font-weight:600;text-decoration:underline}
+</style>
+<div class="ov" id="ov" hidden><div class="sh" role="dialog" aria-modal="true">
+<form id="ftx" hidden>
+<h2 id="ftitle">Əməliyyat</h2>
+<div class="seg" id="tseg"><button type="button" data-t="inc">Daxilolma</button><button type="button" data-t="exp">Xərc</button><button type="button" data-t="save">Yığıma qoy</button><button type="button" data-t="out">Yığımdan götür</button></div>
+<label for="famt">Məbləğ (₼)</label><input id="famt" class="amt" inputmode="decimal" autocomplete="off" placeholder="0,00">
+<div id="catw"><label for="fcat">Kateqoriya</label><select id="fcat"></select></div>
+<div id="debtw" hidden><label for="fdebt" id="fdebtl">Hansı borc</label><select id="fdebt"></select><div class="hint" id="fdebth"></div></div>
+<label for="fdate">Tarix</label><input id="fdate" type="date">
+<label for="fnote">Qeyd</label><input id="fnote" autocomplete="off" placeholder="İstəyə görə">
+<div class="err" id="ferr"></div>
+<div class="row"><button type="button" data-close>Bağla</button><button class="pri" type="submit">Yadda saxla</button></div>
+<div class="row"><button type="button" class="dng" id="fdel" hidden>Əməliyyatı sil</button></div>
+</form>
+<form id="fdb" hidden>
+<h2 id="dtitle">Yeni borc</h2>
+<div class="seg" id="kseg"><button type="button" data-k="owe">Mənim borcum</button><button type="button" data-k="owed">Mənə borcludur</button></div>
+<div id="dtw"><label>Borc növü</label><div class="seg" id="yseg"><button type="button" data-y="once">Birdəfəlik</button><button type="button" data-y="credit">Kredit (aylıq)</button></div></div>
+<label for="dwho" id="dwhol">Kimə borcluyam</label><input id="dwho" autocomplete="off">
+<label for="damt" id="damtl">Məbləğ (₼)</label><input id="damt" class="amt" inputmode="decimal" autocomplete="off" placeholder="0,00">
+<div id="credw" hidden><label for="dmon">Aylıq ödəniş (₼)</label><input id="dmon" inputmode="decimal" autocomplete="off" placeholder="0,00"><label for="dday">Hər ayın neçəsində ödənir</label><input id="dday" inputmode="numeric" autocomplete="off" placeholder="məs. 15"></div>
+<div id="oncew"><label for="ddue">Son qaytarılma günü</label><input id="ddue" type="date"><div class="hint">Boş qoysanız, xatırlatma olmayacaq.</div></div>
+<label for="ddate" id="ddatel">Borcun tarixi</label><input id="ddate" type="date">
+<label for="dnote">Qeyd</label><input id="dnote" autocomplete="off" placeholder="İstəyə görə">
+<div id="dcashw"><label class="ck"><input type="checkbox" id="dcash"><span id="dcashl"></span></label>
+<div class="hint">Köhnə borcu və ya krediti qeyd edirsinizsə, işarələməyin — qalıq dəyişməsin.</div></div>
+<div class="err" id="derr"></div>
+<div class="row"><button type="button" data-close>Bağla</button><button class="pri" type="submit">Yadda saxla</button></div>
+</form>
+<div id="fset" hidden><h2>Ayarlar</h2><div class="hint" id="setwho"></div>
+<div style="display:grid;gap:8px;margin-top:12px"><button type="button" id="s-xl" class="pri" hidden>Excel-ə ixrac et</button><button type="button" id="s-bk">Ehtiyat nüsxə yüklə</button><button type="button" id="s-bio" hidden>Barmaq izi ilə giriş</button><button type="button" id="s-pw">Parolu dəyiş</button><button type="button" id="s-pin">PIN təyin et</button><button type="button" id="s-unpin" class="dng">PIN-i bu cihazdan sil</button><button type="button" data-close>Bağla</button></div></div>
+<form id="fpin" hidden><h2>PIN ilə giriş</h2>
+<div class="hint">Bu cihazda istifadəçi adı və parol əvəzinə 4–6 rəqəmli PIN ilə girəcəksiniz. 5 dəfə səhv yazılsa, PIN silinir və yenidən parol tələb olunur.</div>
+<label for="pq1">PIN</label><input id="pq1" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+<label for="pq2">PIN-i təkrar yazın</label><input id="pq2" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+<div class="err" id="pqerr"></div>
+<button type="button" class="pri" id="pqbio" hidden style="width:100%;margin-top:12px">Bunun əvəzinə barmaq izi qoş</button>
+<div class="row"><button type="button" id="pqskip">İndi yox</button><button class="pri" type="submit">Yadda saxla</button></div>
+</form>
+<form id="fpw" hidden>
+<h2>Parolu dəyiş</h2>
+<label for="po">Köhnə parol</label><input id="po" type="password" autocomplete="current-password">
+<label for="pn">Yeni parol</label><input id="pn" type="password" autocomplete="new-password">
+<label for="pn2">Yeni parolu təkrar yazın</label><input id="pn2" type="password" autocomplete="new-password">
+<div class="hint">Parolu yalnız köhnə parolu bilən dəyişə bilər.</div>
+<div class="err" id="perr"></div>
+<div class="row"><button type="button" data-close>Bağla</button><button class="pri" type="submit" id="pbtn">Dəyiş</button></div>
+</form>
+<div id="fcf" hidden><h2 id="cft"></h2><p id="cfp" class="hint" style="font-size:15px"></p><div class="row"><button type="button" data-close>Ləğv et</button><button type="button" class="pri" id="cfok" style="background:var(--red)">Sil</button></div></div>
+</div></div>
+<div class="toast" id="toast" hidden role="status"><span id="tmsg"></span><button id="tundo">Geri qaytar</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ld=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ld(new Date());
+const nf=new Intl.NumberFormat('az-AZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+const m=n=>nf.format(Math.abs(n)<0.005?0:n)+' ₼';
+const AY=['yanvar','fevral','mart','aprel','may','iyun','iyul','avqust','sentyabr','oktyabr','noyabr','dekabr'];
+const fd=s=>{const p=String(s).split('-');return (+p[2])+' '+(AY[p[1]-1]||'')+' '+p[0]};
+const fm=k=>{const p=k.split('-');const a=AY[p[1]-1];return a[0].toUpperCase()+a.slice(1)+' '+p[0]};
+const CAT={inc:['Maaş','Əlavə gəlir','Hədiyyə','Digər','Borc qaytarıldı'],exp:['Ərzaq','Nəqliyyat','Kommunal','Mobil və internet','Sağlamlıq','Geyim','Təhsil','Ev','Əyləncə','Hədiyyə','Digər','Borc ödənişi']};
+const REPAY={exp:'Borc ödənişi',inc:'Borc qaytarıldı'};
+const KIND={exp:'owe',inc:'owed'};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const r2=n=>Math.round(n*100)/100;
+const num=v=>parseFloat(String(v).replace(/\s/g,'').replace(',','.'));
+
+const TX=new Map(),DB=new Map();
+let db=null,uid=null,mode='wait',tab='tx',flt='all',cur=today().slice(0,7);
+let rawK=null,key=null,ns=null,uname='',unsubs=[],aMode='in',hiddenAt=0;
+function setMode(s){$('#mode').textContent=s}
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let s='';new Uint8Array(u).forEach(b=>s+=String.fromCharCode(b));return btoa(s)};
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function sha(s){const h=await crypto.subtle.digest('SHA-256',enc.encode(s));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function derive(pw,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(o,k=key){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify(o)));return{id:o.id,iv:b64(iv),ct:b64(ct)}}
+async function unseal(r,k=key){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(r.iv)},k,ub(r.ct));return JSON.parse(dec.decode(pt))}
+
+/* storage: Claude db, or this browser when db is unavailable */
+const LS='budcem-store-v2';let lsubs=[];
+const lall=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}};
+const lsave=o=>{try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
+const parent=p=>p.slice(0,p.lastIndexOf('/'));
+const S={
+  async get(p){if(mode==='db'){const s=await db.doc(p).get();return s.exists?s.data():null}return lall()[p]||null},
+  async set(p,o){if(mode==='db')return db.doc(p).set(o);const a=lall();a[p]=o;lsave(a);S.fire(p)},
+  async del(p){if(mode==='db')return db.doc(p).delete();const a=lall();delete a[p];lsave(a);S.fire(p)},
+  list(c){
+    if(mode!=='db'){const a=lall();return Promise.resolve(Object.keys(a).filter(k=>parent(k)===c).map(k=>a[k]))}
+    const col=db.collection(c);
+    if(typeof col.get==='function')return col.get().then(s=>s.docs.map(x=>x.data()));
+    return new Promise((res,rej)=>{let u=null,fin=false;const t=setTimeout(()=>{if(!fin){fin=true;rej('timeout')}},10000);
+      u=col.onSnapshot(s=>{if(fin||(s.metadata&&s.metadata.fromCache))return;fin=true;clearTimeout(t);res(s.docs.map(x=>x.data()));setTimeout(()=>u&&u(),0)},e=>{if(!fin){fin=true;clearTimeout(t);rej(e)}})});
+  },
+  watch(c,cb){
+    if(mode==='db')return db.collection(c).onSnapshot(s=>cb(s.docs.map(x=>x.data())),()=>setMode('Bağlantı xətası'));
+    const f=()=>S.list(c).then(cb);lsubs.push([c,f]);f();return()=>{lsubs=lsubs.filter(x=>x[1]!==f)};
+  },
+  fire(p){const c=parent(p);lsubs.forEach(([cc,f])=>cc===c&&f())}
+};
+const base=()=>'data/users/'+uid+'/lists/';
+const coll=k=>base()+k+'_'+ns;
+let q=Promise.resolve();
+function put(k,o){(k==='tx'?TX:DB).set(o.id,o);render();const kk=key,n=ns;q=q.then(async()=>{if(!kk)return;await S.set(base()+k+'_'+n+'/'+o.id,await seal(o,kk))}).catch(()=>toast('Yadda saxlanmadı, yenidən cəhd edin'))}
+function del(k,id){(k==='tx'?TX:DB).delete(id);render();const n=ns;q=q.then(()=>S.del(base()+k+'_'+n+'/'+id)).catch(()=>toast('Silinmədi, yenidən cəhd edin'))}
+
+/* sign-in */
+const BAD='İstifadəçi adı və ya parol səhvdir.';
+async function nsOf(u){return (await sha('budcem:'+u.trim().toLowerCase())).slice(0,24)}
+async function migrate(){
+  let n=0;
+  if(mode==='db'){
+    for(const[c,k]of[['data/users/'+uid,'tx'],['data/users/'+uid+'/lists/debts','debts']]){
+      let L=[];try{L=await S.list(c)}catch(e){}
+      for(const o of L){if(!o||!o.id||!(o.amt>0)||o.ct)continue;await S.set(coll(k)+'/'+o.id,await seal(o));await S.del(c+'/'+o.id);n++}
+    }
+  }else{
+    try{const o=JSON.parse(localStorage.getItem('budcem-v1')||'{}');
+      for(const t of o.tx||[]){await S.set(coll('tx')+'/'+t.id,await seal(t));n++}
+      for(const d of o.debts||[]){await S.set(coll('debts')+'/'+d.id,await seal(d));n++}
+      localStorage.removeItem('budcem-v1')}catch(e){}
+  }
+  return n;
+}
+/* data key is random; the password only wraps it, so a password change rewrites one record */
+const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function wrap(n0,o,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),c=await seal(o,await derive(pw,salt));return{id:n0,salt:b64(salt),iv:c.iv,ct:c.ct,ts:Date.now()}}
+async function unwrap(a,pw){let o=null;try{o=await unseal(a,await derive(pw,ub(a.salt)))}catch(e){}if(!o||o.ok!=='budcem'||!o.k)throw BAD;return o}
+async function register(u,pw){
+  const n0=await nsOf(u);if(await S.get(base()+'auth/'+n0))throw 'Bu istifadəçi adı artıq var. “Daxil ol” seçin.';
+  const raw=crypto.getRandomValues(new Uint8Array(32));
+  await S.set(base()+'auth/'+n0,await wrap(n0,{id:n0,ok:'budcem',k:b64(raw)},pw));
+  ns=n0;rawK=b64(raw);key=await imp(raw);const n=await migrate();start(u);if(n)toast(n+' əvvəlki yazı bu hesaba köçürüldü');
+}
+async function login(u,pw){
+  const n0=await nsOf(u),a=await S.get(base()+'auth/'+n0);if(!a)throw BAD;
+  const o=await unwrap(a,pw);ns=n0;rawK=o.k;key=await imp(ub(o.k));start(u);
+}
+async function changePw(old,pw){
+  const p=base()+'auth/'+ns,a=await S.get(p);if(!a)throw 'Xəta baş verdi.';
+  let o;try{o=await unwrap(a,old)}catch(e){throw 'Köhnə parol səhvdir.'}
+  await S.set(p,await wrap(ns,o,pw));
+}
+async function fill(M,L){const k=key;const out=await Promise.all(L.map(r=>r&&r.ct?unseal(r,k).catch(()=>null):null));if(key!==k)return;M.clear();out.forEach(o=>{if(o&&o.amt>0)M.set(o.id,o)});render()}
+function start(u){
+  uname=u.trim();$('#who').textContent=uname;$('#auth').hidden=true;$('#ap').value='';$('#ap2').value='';
+  TX.clear();DB.clear();unsubs.push(S.watch(coll('tx'),L=>fill(TX,L)),S.watch(coll('debts'),L=>fill(DB,L)));render();
+  if(!pinOk()&&!bioOk()&&lget(PSK)!==ns&&canLS())openPin();
+}
+function logout(msg){
+  unsubs.forEach(f=>{try{f&&f()}catch(e){}});unsubs=[];key=null;ns=null;rawK=null;TX.clear();DB.clear();
+  $('#ov').hidden=true;$('#auth').hidden=false;showAuth(msg);render();
+}
+function setA(m){aMode=m;document.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===m));
+  $('#ap2w').hidden=m!=='up';$('#abtn').textContent=m==='up'?'Hesab yarat':'Daxil ol';$('#ap').autocomplete=m==='up'?'new-password':'current-password';$('#aerr').textContent=''}
+$('#aform').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)setA(b.dataset.a)});
+$('#aform').addEventListener('submit',async ev=>{
+  ev.preventDefault();const u=$('#au').value.trim(),pw=$('#ap').value,er=$('#aerr'),bt=$('#abtn');
+  if(u.length<3){er.textContent='İstifadəçi adı ən azı 3 simvol olsun.';return}
+  if(aMode==='up'){if(pw.length<6){er.textContent='Parol ən azı 6 simvol olsun.';return}if(pw!==$('#ap2').value){er.textContent='Parollar eyni deyil.';return}}
+  else if(!pw){er.textContent='Parolu yazın.';return}
+  bt.disabled=true;er.textContent='';$('#ast').textContent='Yoxlanılır…';
+  try{aMode==='up'?await register(u,pw):await login(u,pw)}catch(e){er.textContent=typeof e==='string'?e:'Xəta baş verdi, yenidən cəhd edin.'}
+  bt.disabled=false;$('#ast').textContent='';
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(key&&hiddenAt&&Date.now()-hiddenAt>5*60*1000)logout('Təhlükəsizlik üçün çıxış edildi. Yenidən daxil olun.')});
+
+function ready(){$('#abtn').disabled=false;$('#ast').textContent='';showAuth()}
+/* PIN on this device: wraps the data key with a PIN-derived key, kept only in this browser */
+const PK='budcem-pin-v1',PSK='budcem-pin-skip';
+const lget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const canLS=()=>{try{localStorage.setItem('budcem-t','1');localStorage.removeItem('budcem-t');return true}catch(e){return false}};
+function pinRec(){const p=lget(PK);return p&&p.uid===uid?p:null}
+function pinOk(){const p=pinRec();return !!(p&&p.ns===ns)}
+function showPw(msg){$('#pform').hidden=true;$('#aform').hidden=false;const p=pinRec()||bioRec();if(p&&!$('#au').value)$('#au').value=p.u;setA('in');$('#aerr').textContent=msg||''}
+function showAuth(msg){const p=pinRec(),bo=bioRec(),r=p||bo;
+  if(r){$('#aform').hidden=true;$('#pform').hidden=false;$('#pinw').hidden=!p;$('#biob').hidden=!bo;
+    $('#phi').textContent='Salam, '+r.u+'. '+(p&&bo?'Barmaq izi və ya PIN ilə daxil olun.':bo?'Barmaq izi ilə daxil olun.':'PIN kodu yazın.');$('#pinerr').textContent=msg||'';$('#pin').value='';
+    if(bo&&!msg&&!autoBio){autoBio=true;setTimeout(()=>{if(!key)$('#biob').click()},300)}}
+  else showPw(msg)}
+async function setPin(pin){const salt=crypto.getRandomValues(new Uint8Array(16)),c=await seal({id:ns,ok:'budcem',k:rawK},await derive(pin,salt));
+  if(!lset(PK,{u:uname,ns,uid,salt:b64(salt),iv:c.iv,ct:c.ct,tries:0}))throw 'Bu brauzer PIN saxlamağa icazə vermir.';lset(PSK,null)}
+async function pinLogin(pin){
+  const p=pinRec();if(!p){showPw();return}
+  let o=null;try{o=await unseal(p,await derive(pin,ub(p.salt)))}catch(e){}
+  if(!o||o.ok!=='budcem'||!o.k){p.tries=(p.tries||0)+1;
+    if(p.tries>=5){lset(PK,null);showPw('PIN 5 dəfə səhv yazıldı və bu cihazdan silindi. İstifadəçi adı və parolla daxil olun.');return}
+    lset(PK,p);$('#pinerr').textContent='PIN səhvdir. Qalan cəhd: '+(5-p.tries);return}
+  p.tries=0;lset(PK,p);$('#pinerr').textContent='';ns=p.ns;rawK=o.k;key=await imp(ub(o.k));start(p.u);
+}
+function openPin(){$('#pq1').value='';$('#pq2').value='';$('#pqerr').textContent='';$('#pqbio').hidden=!bioAvail()||bioOk();show('#fpin')}
+/* fingerprint: a device passkey's PRF output wraps the data key (standalone app only) */
+const BK='budcem-bio-v1';let autoBio=false;
+const bioAvail=()=>!(window.claude&&window.claude.use)&&!!window.PublicKeyCredential&&window.isSecureContext;
+function bioRec(){const b=lget(BK);return b&&b.uid===uid?b:null}
+function bioOk(){const b=bioRec();return !!(b&&b.ns===ns)}
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function prfGet(cid,salt){
+  const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub(cid)}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const r=a.getClientExtensionResults();if(!r.prf||!r.prf.results||!r.prf.results.first)throw 'Bu telefon barmaq izi ilə şifrələməni dəstəkləmir.';
+  return imp(new Uint8Array(r.prf.results.first).slice(0,32));
+}
+async function bioEnable(){
+  const salt=rnd(32);
+  const c=await navigator.credentials.create({publicKey:{rp:{name:'Büdcəm'},user:{id:rnd(16),name:'budcem-'+uname,displayName:'Büdcəm: '+uname},challenge:rnd(32),
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'required'},timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const ex=c.getClientExtensionResults(),cid=b64(c.rawId);
+  if(!ex.prf||ex.prf.enabled===false)throw 'Bu telefon barmaq izi ilə şifrələməni dəstəkləmir. PIN istifadə edin.';
+  const k=ex.prf.results&&ex.prf.results.first?await imp(new Uint8Array(ex.prf.results.first).slice(0,32)):await prfGet(cid,salt);
+  const s=await seal({id:ns,ok:'budcem',k:rawK},k);
+  if(!lset(BK,{u:uname,ns,uid,cid,salt:b64(salt),iv:s.iv,ct:s.ct}))throw 'Bu brauzer məlumat saxlamağa icazə vermir.';lset(PSK,null);
+}
+async function bioLogin(){
+  const b=bioRec();if(!b){showPw();return}
+  const k=await prfGet(b.cid,ub(b.salt));let o=null;try{o=await unseal(b,k)}catch(e){}
+  if(!o||o.ok!=='budcem'||!o.k)throw 'Barmaq izi ilə açmaq alınmadı. PIN və ya parol istifadə edin.';
+  ns=b.ns;rawK=o.k;key=await imp(ub(o.k));start(b.u);
+}
+const bioErr=e=>typeof e==='string'?e:(e&&e.name==='NotAllowedError')?'Barmaq izi təsdiqlənmədi.':'Barmaq izi alınmadı. PIN və ya parol istifadə edin.';
+$('#biob').addEventListener('click',async()=>{$('#pinerr').textContent='';try{await bioLogin()}catch(e){$('#pinerr').textContent=bioErr(e)}});
+async function doBio(){try{await bioEnable();close();toast('Barmaq izi qoşuldu. Növbəti dəfə barmaq izi ilə girəcəksiniz.')}catch(e){toast(bioErr(e))}}
+$('#pqbio').addEventListener('click',doBio);
+$('#s-bio').addEventListener('click',()=>{if(bioOk()){lset(BK,null);close();toast('Barmaq izi ilə giriş söndürüldü')}else doBio()});
+/* encrypted backup: the file holds only encrypted records, opened later with the password */
+function saveFile(name,blob){
+  if(dl)return dl.save({filename:name,data:blob});
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);return Promise.resolve();
+}
+$('#s-bk').addEventListener('click',async()=>{
+  try{const auth=await S.get(base()+'auth/'+ns),tx=await S.list(coll('tx')),debts=await S.list(coll('debts'));
+    await saveFile('Budcem ehtiyat '+today()+'.json',new Blob([JSON.stringify({app:'budcem',v:1,ns,user:uname,auth,tx,debts,at:new Date().toISOString()})],{type:'application/json'}));
+    close();toast('Ehtiyat nüsxə hazırdır (şifrəli)')}catch(e){toast('Ehtiyat nüsxə saxlanmadı')}
+});
+$('#rsb').addEventListener('click',()=>{if(mode==='wait'){$('#aerr').textContent='Bir az gözləyin, yüklənir…';return}$('#rsf').value='';$('#rsf').click()});
+$('#rsf').addEventListener('change',async()=>{
+  const f=$('#rsf').files[0];if(!f)return;const er=$('#aerr');
+  try{const o=JSON.parse(await f.text());if(!o||o.app!=='budcem'||!o.auth||!o.ns||!o.auth.ct)throw 'Bu fayl Büdcəm ehtiyat nüsxəsi deyil.';
+    if(await S.get(base()+'auth/'+o.ns))throw 'Bu istifadəçi artıq bu cihazda var. Parolla daxil olun.';
+    const b=base();for(const r of o.tx||[])if(r&&r.id&&r.ct)await S.set(b+'tx_'+o.ns+'/'+r.id,r);
+    for(const r of o.debts||[])if(r&&r.id&&r.ct)await S.set(b+'debts_'+o.ns+'/'+r.id,r);
+    await S.set(b+'auth/'+o.ns,o.auth);
+    showPw();if(o.user)$('#au').value=o.user;$('#aerr').textContent='Bərpa olundu. Parolunuzla daxil olun.'
+  }catch(e){er.textContent=typeof e==='string'?e:'Fayl oxunmadı.'}
+});
+$('#pform').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('#pin').value;
+  if(!/^\d{4,6}$/.test(v)){$('#pinerr').textContent='4–6 rəqəm yazın.';return}
+  $('#pinb').disabled=true;$('#pinerr').textContent='Yoxlanılır…';
+  try{await pinLogin(v)}catch(e){$('#pinerr').textContent='Xəta baş verdi, yenidən cəhd edin.'}
+  $('#pin').value='';$('#pinb').disabled=false});
+$('#pinpw').addEventListener('click',()=>showPw());
+$('#fpin').addEventListener('submit',async ev=>{ev.preventDefault();const a=$('#pq1').value,er=$('#pqerr');
+  if(!/^\d{4,6}$/.test(a)){er.textContent='PIN 4–6 rəqəmdən ibarət olsun.';return}if(a!==$('#pq2').value){er.textContent='PIN-lər eyni deyil.';return}
+  try{await setPin(a);close();toast('PIN təyin edildi. Növbəti dəfə PIN ilə girəcəksiniz.')}catch(e){er.textContent=typeof e==='string'?e:'Xəta baş verdi.'}});
+$('#pqskip').addEventListener('click',()=>{lset(PSK,ns);close()});
+/* Excel export */
+let dl=null;
+async function initDl(){if(!(window.claude&&window.claude.use)){$('#s-xl').hidden=false;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}return}try{dl=await window.claude.use('downloads');$('#s-xl').hidden=!dl;$('#s-bk').hidden=!dl}catch(e){$('#s-bk').hidden=true}}
+function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src=window.claude&&window.claude.use?'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js':'xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+const TYPE={inc:'Daxilolma',exp:'Xərc',save:'Yığıma qoyuldu',out:'Yığımdan götürüldü'};
+$('#s-xl').addEventListener('click',async()=>{
+  const bt=$('#s-xl');bt.disabled=true;bt.textContent='Hazırlanır…';
+  try{
+    await loadXLSX();const X=window.XLSX,td=today();
+    const all=sorted();let bal=0;
+    const tx=all.map(t=>{bal+=sign(t)*t.amt;const d=t.debt&&DB.get(t.debt);return{'Tarix':t.date,'Növ':TYPE[t.type]||t.type,'Kateqoriya':t.cat||'Yığım','Məbləğ (₼)':r2(sign(t)*t.amt),'Borc':d?d.who:'','Qeyd':t.note||'','Qalıq (₼)':r2(bal)}});
+    const dbs=[...DB.values()].sort((a,b)=>a.date<b.date?-1:1).map(d=>{const r=rem(d),i=dueInfo(d);return{'Növ':d.kind==='owe'?'Mənim borcum':'Mənə borcludur','Ad':d.who,'Tip':d.dtype==='credit'?'Kredit':'Birdəfəlik','İlkin (₼)':d.amt,'Ödənilib (₼)':r2(d.amt-r),'Qalıq (₼)':r,'Aylıq ödəniş (₼)':d.dtype==='credit'?d.mon||'':'','Ödəniş günü':d.dtype==='credit'?d.day||'':'','Növbəti / son gün':i?i.due:(d.due||''),'Borcun tarixi':d.date,'Qeyd':d.note||''}});
+    let ow=0,od=0;DB.forEach(d=>{const r=rem(d);d.kind==='owe'?ow+=r:od+=r});
+    const sum=[['Büdcəm — '+uname],['Tarix',td],['Bugünkü qalıq (₼)',Number($('#bal').textContent.replace(/[^\d,.-]/g,'').replace(/\s/g,'').replace(/\.(?=.*[.,])/g,'').replace(',','.'))||0],['Yığım (₼)',savings()],['Mənim borclarım (₼)',r2(ow)],['Mənə olan borclar (₼)',r2(od)]];
+    let bt0=0;for(const t of all){if(t.date>td)break;bt0+=sign(t)*t.amt}sum[2][1]=r2(bt0);
+    const wb=X.utils.book_new();
+    const w1=X.utils.aoa_to_sheet(sum);w1['!cols']=[{wch:26},{wch:16}];X.utils.book_append_sheet(wb,w1,'Xülasə');
+    const w2=X.utils.json_to_sheet(tx.length?tx:[{'Tarix':'','Növ':'','Kateqoriya':'','Məbləğ (₼)':'','Borc':'','Qeyd':'','Qalıq (₼)':''}]);w2['!cols']=[{wch:12},{wch:18},{wch:18},{wch:12},{wch:18},{wch:24},{wch:12}];X.utils.book_append_sheet(wb,w2,'Əməliyyatlar');
+    const w3=X.utils.json_to_sheet(dbs.length?dbs:[{'Növ':'','Ad':''}]);w3['!cols']=[{wch:16},{wch:22},{wch:12},{wch:11},{wch:12},{wch:11},{wch:14},{wch:12},{wch:16},{wch:13},{wch:24}];X.utils.book_append_sheet(wb,w3,'Borclar');
+    const buf=X.write(wb,{type:'array',bookType:'xlsx'});
+    await saveFile('Budcem '+td+'.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    close();toast('Excel faylı hazırdır');
+  }catch(e){toast('Fayl saxlanmadı')}
+  bt.disabled=false;bt.textContent='Excel-ə ixrac et';
+});
+$('#s-pw').addEventListener('click',()=>{['#po','#pn','#pn2'].forEach(x=>$(x).value='');$('#perr').textContent='';show('#fpw')});
+$('#s-pin').addEventListener('click',openPin);
+$('#s-unpin').addEventListener('click',()=>{lset(PK,null);lset(PSK,ns);close();toast('PIN bu cihazdan silindi')});
+function goLocal(){mode='local';uid='local';setMode('Bu telefonda saxlanır · şifrəli');ready()}
+async function init(){
+  if(!(window.crypto&&crypto.subtle)){$('#ast').textContent='Bu brauzer şifrələməni dəstəkləmir. Başqa brauzerdə açın.';return}
+  if(!(window.claude&&window.claude.use)){goLocal();return}
+  let done=false;
+  const t=setTimeout(()=>{if(!done){done=true;goLocal()}},10000);
+  try{
+    const d=await window.claude.use('db'),u=await window.claude.use('user');
+    if(done)return;done=true;clearTimeout(t);
+    if(!d||!u){goLocal();return}
+    db=d;uid=await u.id();mode='db';setMode('Hesabda saxlanır · şifrəli');ready();
+  }catch(e){if(!done){done=true;clearTimeout(t);goLocal()}}
+}
+
+const sign=t=>t.type==='inc'||t.type==='out'?1:-1;
+function paid(id,skip){let s=0;for(const t of TX.values())if(t.debt===id&&t.role==='repay'&&t.id!==skip)s+=t.amt;return s}
+const rem=(d,skip)=>Math.max(0,r2(d.amt-paid(d.id,skip)));
+const diff=(a,b)=>Math.round((new Date(a+'T12:00')-new Date(b+'T12:00'))/864e5);
+function dayIn(y,mo,day){const l=new Date(y,mo,0).getDate();return y+'-'+pad(mo)+'-'+pad(Math.min(day||1,l))}
+function dueInfo(d){
+  const r=rem(d);if(r<=0)return null;const td=today();
+  if(d.dtype==='credit'&&d.mon>0){
+    const ym=td.slice(0,7),[y,mo]=ym.split('-').map(Number);let p=0;
+    for(const t of TX.values())if(t.debt===d.id&&t.role==='repay'&&t.date.slice(0,7)===ym)p+=t.amt;
+    const need=r2(Math.min(d.mon,r+p));
+    const st=d.ts?ld(new Date(d.ts)):'',skip=!!st&&dayIn(y,mo,d.day)<st;
+    if(skip||p>=need-0.001){const n=new Date(y,mo,1);return{due:dayIn(n.getFullYear(),n.getMonth()+1,d.day),amt:r2(Math.min(d.mon,r)),done:true,skip:skip&&p<need-0.001}}
+    return{due:dayIn(y,mo,d.day),amt:r2(need-p),done:false};
+  }
+  return d.due?{due:d.due,amt:r,done:false}:null;
+}
+function whenTxt(due){const n=diff(due,today());return n<0?(-n)+' gün gecikib':n===0?'Bu gün':n===1?'Sabah':n+' gün qalıb'}
+function rRem(){
+  const L=[];for(const d of DB.values()){const i=dueInfo(d);if(!i||i.done)continue;const n=diff(i.due,today());if(n<=(d.dtype==='credit'?5:7))L.push([n,d,i])}
+  L.sort((a,b)=>a[0]-b[0]);
+  $('#rem').innerHTML=L.map(([n,d,i])=>'<button class="rm'+(n<0?' late':'')+'" data-pay="'+esc(d.id)+'"><span><b>'+(d.kind==='owed'?esc(d.who)+' qaytarmalıdır':(d.dtype==='credit'?'Kredit ödənişi — ':'Borc — ')+esc(d.who))+'</b><small>'+fd(i.due)+' · '+whenTxt(i.due)+'</small></span><span class="num">'+m(i.amt)+'</span></button>').join('');
+}
+function sorted(){return [...TX.values()].filter(t=>t.amt>0&&t.date).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.ts||0)-(b.ts||0))}
+function savings(skip){let s=0;const td=today();for(const t of TX.values()){if(t.id===skip||t.date>td)continue;if(t.type==='save')s+=t.amt;if(t.type==='out')s-=t.amt}return r2(s)}
+
+function render(){
+  const td=today();$('#today').textContent=fd(td);
+  const all=sorted();let bal=0,bt=0;const end={};
+  for(const t of all){bal+=sign(t)*t.amt;end[t.date]=bal;if(t.date<=td)bt=bal}
+  $('#bal').textContent=m(bt);$('#sv').textContent=m(savings());
+  let ow=0,od=0;for(const d of DB.values()){const r=rem(d);if(d.kind==='owe')ow+=r;else od+=r}
+  $('#ow').textContent=m(ow);$('#od').textContent=m(od);
+  rRem();$('#mlab').textContent=fm(cur);$('#mnav').hidden=tab==='debts';
+  if(tab==='tx')rTx(all,end);else if(tab==='debts')rDebts();else rRep(all);
+}
+function icon(t){return t.type==='inc'?'<span class="ic inc">+</span>':t.type==='exp'?'<span class="ic exp">−</span>':'<span class="ic sv">'+(t.type==='save'?'↓':'↑')+'</span>'}
+function sub2(t){const a=[];if(t.type==='save')a.push('Yığıma qoyuldu');if(t.type==='out')a.push('Yığımdan götürüldü');const d=t.debt&&DB.get(t.debt);if(d)a.push(d.who);if(t.note)a.push(t.note);return a.map(esc).join(' · ')}
+function rTx(all,end){
+  const F=[['all','Hamısı'],['inc','Daxilolma'],['exp','Xərc'],['sv','Yığım'],['debt','Borc']];
+  $('#flt').innerHTML=F.map(([k,l])=>'<button data-f="'+k+'" aria-pressed="'+(flt===k)+'">'+l+'</button>').join('');
+  const mo=all.filter(t=>t.date.slice(0,7)===cur);
+  let i=0,e=0;mo.forEach(t=>{if(t.type==='inc')i+=t.amt;if(t.type==='exp')e+=t.amt});
+  $('#msum').innerHTML='<span>Daxilolma <b>'+m(i)+'</b></span><span>Xərc <b>'+m(e)+'</b></span>';
+  const rows=mo.filter(t=>flt==='all'||(flt==='sv'?t.type==='save'||t.type==='out':flt==='debt'?!!t.debt:t.type===flt)).reverse();
+  if(!rows.length){$('#txl').innerHTML='<div class="empty">'+(TX.size?'Bu ayda uyğun əməliyyat yoxdur.':'Hələ əməliyyat yoxdur. İlk daxilolmanı və ya hazırkı qalığınızı yuxarıdakı düymə ilə yazın.')+'</div>';return}
+  let h='',last='';
+  for(const t of rows){
+    if(t.date!==last){last=t.date;h+='<div class="day"><span>'+fd(t.date)+(t.date>today()?' · gələcək':'')+'</span><span>Gün sonu: <b>'+m(end[t.date])+'</b></span></div>'}
+    const s=sign(t);
+    h+='<button class="it" data-tx="'+esc(t.id)+'">'+icon(t)+'<span class="t">'+esc(t.cat||'Yığım')+'<small>'+sub2(t)+'</small></span><span class="a '+(t.type==='inc'?'pos':t.type==='exp'?'neg':'')+'">'+(s>0?'+':'−')+m(t.amt)+'</span></button>';
+  }
+  $('#txl').innerHTML=h;
+}
+function dCard(d){
+  const r=rem(d),p=r2(d.amt-r),pct=d.amt?Math.min(100,p/d.amt*100):0,owe=d.kind==='owe';
+  const hs=[...TX.values()].filter(t=>t.debt===d.id&&t.role==='repay').sort((a,b)=>a.date<b.date?1:-1);
+  const i=dueInfo(d),cr=d.dtype==='credit';let du='';
+  if(i){const late=!i.done&&diff(i.due,today())<0;
+    du='<div class="due'+(late?' late':'')+'">'+(cr?(i.done?(i.skip?'Növbəti ödəniş: ':'Bu ayın ödənişi edilib · növbəti: ')+m(i.amt)+', '+fd(i.due):'Bu ay ödənməli: '+m(i.amt)+' · '+fd(i.due)+' · '+whenTxt(i.due)):'Son gün: '+fd(i.due)+' · '+whenTxt(i.due))+'</div>'}
+  return '<div class="dc'+(r<=0?' closed':'')+'"><div class="dh"><b>'+(cr?'Kredit · ':'')+esc(d.who)+'</b><span class="num">'+(r<=0?'Bağlanıb':m(r))+'</span></div><div class="bar"><i style="width:'+pct.toFixed(1)+'%"></i></div><small>İlkin '+m(d.amt)+' · '+(owe?'ödənilib':'qaytarılıb')+' '+m(p)+(cr?' · aylıq '+m(d.mon||0)+', hər ayın '+(d.day||1)+'-i':'')+' · '+fd(d.date)+(d.note?' · '+esc(d.note):'')+'</small>'+du
+   +(hs.length?'<div class="hist">'+hs.map(t=>'<div><span>'+fd(t.date)+'</span><span>'+m(t.amt)+'</span></div>').join('')+'</div>':'')
+   +'<div class="row">'+(r>0?'<button class="pri" data-pay="'+esc(d.id)+'">'+(owe?'Ödəniş yaz':'Qaytarılanı yaz')+'</button>':'')+'<button data-dedit="'+esc(d.id)+'">Dəyiş</button><button data-ddel="'+esc(d.id)+'">Sil</button></div></div>';
+}
+function rDebts(){
+  const L=[...DB.values()].sort((a,b)=>a.date<b.date?1:-1);let h='';
+  for(const[k,t]of[['owe','Mənim borclarım'],['owed','Mənə olan borclar']]){
+    const g=L.filter(d=>d.kind===k),op=g.filter(d=>rem(d)>0),cl=g.filter(d=>rem(d)<=0);
+    h+='<div class="dg"><h2><span>'+t+'</span><span class="num">'+m(op.reduce((s,d)=>s+rem(d),0))+'</span></h2>'+(op.length?op.map(dCard).join(''):'<div class="empty" style="padding:10px 0;text-align:start">Açıq borc yoxdur.</div>')+(cl.length?'<details><summary>Bağlanmış borclar ('+cl.length+')</summary>'+cl.map(dCard).join('')+'</details>':'')+'</div>';
+  }
+  $('#p-debts').innerHTML=h;
+}
+function rRep(all){
+  const mo=all.filter(t=>t.date.slice(0,7)===cur);let i=0,e=0;const c={};
+  mo.forEach(t=>{if(t.type==='inc')i+=t.amt;if(t.type==='exp'){e+=t.amt;c[t.cat]=(c[t.cat]||0)+t.amt}});
+  const L=Object.entries(c).sort((a,b)=>b[1]-a[1]),mx=L.length?L[0][1]:1;
+  $('#p-rep').innerHTML='<div class="tot"><div><small>Daxilolma</small><b class="pos">'+m(i)+'</b></div><div><small>Xərc</small><b class="neg">'+m(e)+'</b></div><div><small>Fərq</small><b>'+(i-e<0?'−':'')+m(Math.abs(i-e))+'</b></div></div>'
+   +(L.length?'<h2 style="font-size:20px;margin:0 0 6px">Xərclər kateqoriya üzrə</h2>'+L.map(([k,v])=>'<div class="cb"><div class="l"><span>'+esc(k)+'</span><span class="num">'+m(v)+' · '+Math.round(v/e*100)+'%</span></div><div class="bar"><i style="width:'+(v/mx*100).toFixed(1)+'%"></i></div></div>').join(''):'<div class="empty">Bu ayda xərc yoxdur.</div>');
+}
+
+/* sheet */
+let ed=null,ft='exp',dk='owe',cfFn=null,undoFn=null,tt=null;
+function show(id){['#ftx','#fdb','#fcf','#fpw','#fset','#fpin'].forEach(s=>$(s).hidden=s!==id);$('#ov').hidden=false}
+function close(){$('#ov').hidden=true}
+function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').hidden=!undo;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,6000)}
+function setT(t,keepCat){
+  ft=t;document.querySelectorAll('#tseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  const sv=t==='save'||t==='out';$('#catw').hidden=sv;
+  if(!sv){const L=CAT[t].slice();if(keepCat&&!L.includes(keepCat))L.unshift(keepCat);$('#fcat').innerHTML=L.map(c=>'<option>'+esc(c)+'</option>').join('');if(keepCat)$('#fcat').value=keepCat}
+  catCh();
+}
+function catCh(){
+  const rp=(ft==='inc'||ft==='exp')&&$('#fcat').value===REPAY[ft];$('#debtw').hidden=!rp;
+  if(!rp)return;
+  const k=KIND[ft],sk=ed&&ed.id;
+  const L=[...DB.values()].filter(d=>d.kind===k&&(rem(d,sk)>0||(ed&&ed.debt===d.id)));
+  $('#fdebtl').textContent=k==='owe'?'Hansı borcu ödəyirəm':'Kim qaytardı';
+  $('#fdebt').innerHTML=L.length?L.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.who)+' — qalıb '+m(rem(d,sk))+'</option>').join(''):'<option value="">Açıq borc yoxdur</option>';
+  if(ed&&ed.debt)$('#fdebt').value=ed.debt;
+  $('#fdebth').textContent=L.length?(k==='owe'?'Bu məbləğ borcumdan çıxılacaq.':'Bu məbləğ mənə olan borcdan çıxılacaq.'):'Əvvəlcə “+ Borc yaz” ilə borcu əlavə edin.';
+}
+function openTx(t,o){
+  ed=o||null;$('#ftitle').textContent=ed?'Əməliyyatı dəyiş':'Yeni əməliyyat';
+  $('#famt').value=ed?String(ed.amt).replace('.',','):'';$('#fdate').value=ed?ed.date:today();$('#fnote').value=ed?ed.note||'':'';
+  $('#ferr').textContent='';$('#fdel').hidden=!ed;
+  setT(t,ed?ed.cat:null);show('#ftx');if(!ed)setTimeout(()=>$('#famt').focus(),50);
+}
+let dy='once',ded=null;
+function setY(y){dy=y;document.querySelectorAll('#yseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.y===y));
+  const c=y==='credit';$('#credw').hidden=!c;$('#oncew').hidden=c;
+  $('#damtl').textContent=c?'Qalan kredit məbləği (₼)':'Məbləğ (₼)';$('#dwhol').textContent=c?'Bank və ya kredit adı':dk==='owe'?'Kimə borcluyam':'Kim mənə borcludur'}
+function setK(k){dk=k;document.querySelectorAll('#kseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+  $('#dtw').hidden=k==='owed';if(k==='owed')dy='once';setY(dy);
+  $('#dcashl').textContent=k==='owe'?'Borc aldığım pul qalığıma daxilolma kimi yazılsın':'Borc verdiyim pul qalığımdan xərc kimi çıxılsın'}
+function openDebt(d){
+  ded=d||null;$('#dtitle').textContent=d?'Borcu dəyiş':'Yeni borc';
+  $('#dwho').value=d?d.who:'';$('#damt').value=d?String(d.amt).replace('.',','):'';$('#dnote').value=d?d.note||'':'';
+  $('#ddate').value=d?d.date:today();$('#ddue').value=d&&d.due||'';$('#dmon').value=d&&d.mon?String(d.mon).replace('.',','):'';$('#dday').value=d&&d.day||'';
+  $('#dcash').checked=false;$('#dcashw').hidden=!!d;$('#derr').textContent='';
+  dy=d&&d.dtype==='credit'?'credit':'once';setK(d?d.kind:'owe');show('#fdb')}
+function confirmDel(title,text,fn){$('#cft').textContent=title;$('#cfp').textContent=text;cfFn=fn;show('#fcf')}
+
+$('#ftx').addEventListener('submit',ev=>{
+  ev.preventDefault();const er=$('#ferr');const a=r2(num($('#famt').value));
+  if(!(a>0)){er.textContent='Məbləği düzgün yazın.';return}
+  const date=$('#fdate').value;if(!date){er.textContent='Tarixi seçin.';return}
+  const sv=ft==='save'||ft==='out';const cat=sv?'Yığım':$('#fcat').value;
+  const rp=!sv&&cat===REPAY[ft];let debt=null,role=null;
+  if(rp){debt=$('#fdebt').value;const d=DB.get(debt);if(!d){er.textContent='Borcu seçin (əvvəlcə borc əlavə edin).';return}
+    const r=rem(d,ed&&ed.id);if(a>r+0.001){er.textContent='Bu borcun qalığı '+m(r)+'. Daha çox yazmaq olmaz.';return}role='repay'}
+  else if(ed&&ed.role==='open'){debt=ed.debt;role='open'}
+  if(ft==='out'){const s=savings(ed&&ed.id);if(a>s+0.001){er.textContent='Yığımda cəmi '+m(s)+' var.';return}}
+  put('tx',{id:ed?ed.id:nid(),type:ft,amt:a,cat,date,note:$('#fnote').value.trim(),debt,role,ts:ed?ed.ts:Date.now()});
+  close();const mk=date.slice(0,7);if(mk!==cur){cur=mk;render()}toast(ed?'Dəyişdirildi':'Yazıldı');
+});
+$('#fdel').addEventListener('click',()=>{const o=ed;if(!o)return;del('tx',o.id);close();toast('Əməliyyat silindi',()=>put('tx',o))});
+$('#fdb').addEventListener('submit',ev=>{
+  ev.preventDefault();const er=$('#derr');const who=$('#dwho').value.trim(),a=r2(num($('#damt').value)),date=$('#ddate').value;
+  if(!who){er.textContent='Adı yazın.';return}if(!(a>0)){er.textContent='Məbləği düzgün yazın.';return}if(!date){er.textContent='Tarixi seçin.';return}
+  const o={id:ded?ded.id:nid(),kind:dk,who,amt:a,date,note:$('#dnote').value.trim(),dtype:dy,ts:ded?ded.ts:Date.now()};
+  if(dy==='credit'){const mon=r2(num($('#dmon').value)),day=parseInt($('#dday').value,10);
+    if(!(mon>0)){er.textContent='Aylıq ödənişi yazın.';return}if(!(day>=1&&day<=31)){er.textContent='Ödəniş gününü 1–31 arası yazın.';return}o.mon=mon;o.day=day}
+  else{o.due=$('#ddue').value||''}
+  if(ded&&a<paid(ded.id)-0.001){er.textContent='Bu borca artıq '+m(paid(ded.id))+' ödənilib, məbləğ ondan az ola bilməz.';return}
+  const id=o.id;put('debts',o);
+  if(!ded&&$('#dcash').checked)put('tx',{id:nid(),type:dk==='owe'?'inc':'exp',amt:a,cat:dk==='owe'?'Borc alındı':'Borc verildi',date,note:'',debt:id,role:'open',ts:Date.now()});
+  close();tab='debts';syncTabs();toast(ded?'Dəyişdirildi':'Borc yazıldı');
+});
+$('#fpw').addEventListener('submit',async ev=>{
+  ev.preventDefault();const er=$('#perr'),o=$('#po').value,n=$('#pn').value;
+  if(!o){er.textContent='Köhnə parolu yazın.';return}if(n.length<6){er.textContent='Yeni parol ən azı 6 simvol olsun.';return}
+  if(n!==$('#pn2').value){er.textContent='Yeni parollar eyni deyil.';return}
+  $('#pbtn').disabled=true;er.textContent='Yoxlanılır…';
+  try{await changePw(o,n);close();toast('Parol dəyişdirildi')}catch(e){er.textContent=typeof e==='string'?e:'Xəta baş verdi.'}
+  $('#pbtn').disabled=false;
+});
+$('#cfok').addEventListener('click',()=>{const f=cfFn;cfFn=null;close();f&&f()});
+$('#tundo').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#toast').hidden=true;f&&f()});
+$('#tseg').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)setT(b.dataset.t)});
+$('#kseg').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)setK(b.dataset.k)});
+$('#yseg').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b)setY(b.dataset.y)});
+$('#fcat').addEventListener('change',catCh);
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
+function syncTabs(){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));['tx','debts','rep'].forEach(k=>$('#p-'+k).hidden=k!==tab);render()}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.closest('#ov')||b.closest('#auth'))return;const s=b.dataset;
+  if(b.id==='lo'){logout();return}
+  if(b.id==='setb'){const p=pinOk(),bo=bioOk();$('#setwho').textContent='İstifadəçi: '+uname;$('#s-pin').textContent=p?'PIN-i dəyiş':'PIN təyin et';$('#s-unpin').hidden=!p;
+    $('#s-bio').hidden=!bioAvail();$('#s-bio').textContent=bo?'Barmaq izi ilə girişi söndür':'Barmaq izi ilə giriş';$('#s-bio').classList.toggle('dng',bo);show('#fset');return}
+  if(s.new){s.new==='debt'?openDebt():openTx(s.new)}
+  else if(s.tab){tab=s.tab;syncTabs()}
+  else if(s.f){flt=s.f;render()}
+  else if(s.tx){const t=TX.get(s.tx);if(t)openTx(t.type,t)}
+  else if(s.pay){const d=DB.get(s.pay);if(d){openTx(d.kind==='owe'?'exp':'inc');$('#fcat').value=REPAY[ft];catCh();$('#fdebt').value=d.id;const i=dueInfo(d);$('#famt').value=String(i&&!i.done?i.amt:d.dtype==='credit'&&d.mon?Math.min(d.mon,rem(d)):rem(d)).replace('.',',')}}
+  else if(s.dedit){const d=DB.get(s.dedit);if(d)openDebt(d)}
+  else if(s.ddel){const d=DB.get(s.ddel);if(d)confirmDel('“'+d.who+'” borcu silinsin?','Borc siyahıdan silinəcək. Ona bağlı əməliyyatlar tarixçədə qalacaq.',()=>{del('debts',d.id);toast('Borc silindi',()=>put('debts',d))})}
+  else if(b.id==='mprev'||b.id==='mnext'){const p=cur.split('-').map(Number);const dt=new Date(p[0],p[1]-1+(b.id==='mnext'?1:-1),1);cur=dt.getFullYear()+'-'+pad(dt.getMonth()+1);render()}
+});
+render();init();initDl();
+if(!(window.claude&&window.claude.use)&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body></html>
